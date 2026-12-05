@@ -6,13 +6,23 @@ on:
       - 'develop'
   workflow_dispatch:
 
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   generate-and-push-gifs:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: ss_15_tps_80
-        uses: PabloLec/website-to-gif@develop
+        uses: $/
         with:
           url: "https://docs.github.com/en/get-started/quickstart/be-social"
           save_path: '/docs/images'
@@ -23,7 +33,7 @@ jobs:
           window_width: 1280
           window_height: 720
       - name: ss_25_tps_100
-        uses: PabloLec/website-to-gif@develop
+        uses: $/
         with:
           url: "https://docs.github.com/en/get-started/quickstart/be-social"
           save_path: '/docs/images'
@@ -33,7 +43,7 @@ jobs:
           window_width: 1280
           window_height: 720
       - name: ss_50_tps_50
-        uses: PabloLec/website-to-gif@develop
+        uses: $/
         with:
           url: "https://docs.github.com/en/get-started/quickstart/be-social"
           save_path: '/docs/images'
@@ -43,7 +53,7 @@ jobs:
           window_width: 1280
           window_height: 720
       - name: ss_50_tps_100
-        uses: PabloLec/website-to-gif@develop
+        uses: $/
         with:
           url: "https://docs.github.com/en/get-started/quickstart/be-social"
           save_path: '/docs/images'
@@ -53,7 +63,7 @@ jobs:
           window_width: 1280
           window_height: 720
       - name: ss_50_tps_200
-        uses: PabloLec/website-to-gif@develop
+        uses: $/
         with:
           url: "https://docs.github.com/en/get-started/quickstart/be-social"
           save_path: '/docs/images'
@@ -63,7 +73,7 @@ jobs:
           window_width: 1280
           window_height: 720
       - name: animated_no_scroll
-        uses: PabloLec/website-to-gif@develop
+        uses: $/
         with:
           url: "https://github.com/signup"
           save_path: "/docs/images"
@@ -75,15 +85,21 @@ jobs:
           window_width: 1280
           window_height: 720
       - name: Archive GIFs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Generated GIFs
           path: |
             ./docs/images/*
       - name: Commit file to GH repo
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          git config --global user.name "PabloLec/website-to-gif"
-          git config --global user.email "action@github.com"
-          git add .
+          git config user.name "PabloLec/website-to-gif"
+          git config user.email "action@github.com"
+          git add docs/images
+          if git diff --cached --quiet; then
+            echo "No GIF changes to commit"
+            exit 0
+          fi
           git commit -m 'Update demo GIFs'
-          git push
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:develop

@@ -1,20 +1,23 @@
-# website-to-gif [![GitHub release](https://img.shields.io/github/v/release/pablolec/website-to-gif)](https://github.com/PabloLec/website-to-gif/releases/) [![License](https://img.shields.io/github/license/pablolec/website-to-gif)](LICENSE)
+<h1 align="center">website-to-gif</h1>
 
 <p align="center">
-  <img src="docs/images/scroll.gif" alt="A web page scrolling from top to bottom">
+  <b>Show your website in your README. Always up to date.</b>
 </p>
+
 <p align="center">
-  <b>A GitHub Action that turns a web page into an animated GIF or WebP, to keep an up-to-date preview of your website in your README.</b>
+  <img src="docs/images/scroll.gif" alt="The Vite website, scrolling" width="800">
 </p>
 
-- **Fast:** nothing to install, it uses the Chrome of the GitHub runner.
-- **Faithful:** waits for fonts and images, plays animations and videos at their real speed, and fails rather than capturing an error page.
-- **Interactive:** can click, type and run your own script, to show what your website does.
-- **Tidy:** can publish to a separate branch, so that your repository does not grow with each update.
+<p align="center">
+  <a href="https://github.com/PabloLec/website-to-gif/releases"><img src="https://img.shields.io/github/v/release/pablolec/website-to-gif" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/pablolec/website-to-gif" alt="License"></a>
+</p>
 
-## Usage
+A GitHub Action that turns any web page into a smooth GIF or WebP. Give it a URL, it does the rest.
 
-Create `.github/workflows/demo.yml` in your repository, with the `url` of your website:
+## Quick start
+
+**1.** Add `.github/workflows/demo.yml` to your repository:
 
 ```yaml
 name: Update demo
@@ -33,115 +36,41 @@ jobs:
       - uses: PabloLec/website-to-gif@3.0.0
         with:
           url: https://example.com
-          output: demo.gif
           branch: website-to-gif
 ```
 
-Run it once from the **Actions** tab, then show the file in your README:
+**2.** Run it from the **Actions** tab.
+
+**3.** Add the image to your README:
 
 ```markdown
 ![Demo](https://github.com/OWNER/REPOSITORY/raw/website-to-gif/demo.gif)
 ```
 
-The `website-to-gif` branch is created for you. It only holds the latest version of your files, in a single commit that is replaced each time. The action refuses to touch your default branch, or any branch that already has a history.
+That's it. The GIF lives on its own `website-to-gif` branch, which only keeps the latest version: your repository stays small.
 
-<details>
-<summary>Commit the file next to your code instead</summary>
+## Recipes
 
-Without `branch`, the action only creates the file, and you can do what you want with it. Git keeps every version of a file forever, so avoid doing this on each push.
+### Show your product in action
 
-```yaml
-steps:
-  - uses: actions/checkout@v7
-  - uses: PabloLec/website-to-gif@3.0.0
-    with:
-      url: https://example.com
-      output: docs/demo.gif
-  - name: Commit the file if it changed
-    run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      git add docs/demo.gif
-      git diff --cached --quiet || git commit -m "Update demo"
-      git push
-```
-
-</details>
-
-## Inputs
-
-| Name           | Description                                                                  | Default                                    | Example                |
-| -------------- | ---------------------------------------------------------------------------- | ------------------------------------------ | ---------------------- |
-| `url`          | **Required.** URL of the page to capture                                     |                                            | `https://example.com`  |
-| `output`       | File to create in the repository, .gif or .webp. Missing folders are created | `demo.gif`                                 | `docs/demo.webp`       |
-| `viewport`     | Size of the browser window, in pixels                                        | `1280x720`                                 | `390x844`              |
-| `width`        | Width of the file, in pixels. The height follows the shape of the viewport   | `800`                                      | `1200`                 |
-| `scroll`       | Scroll the page. Set to `false` to record its animations in place            | `true`                                     | `false`                |
-| `scroll_speed` | Scroll speed, in pixels per second. Starts and stops smoothly                | `250`                                      | `500`                  |
-| `duration`     | Length of the animation, in seconds. When scrolling, replaces `scroll_speed` | from `scroll_speed`, or the `script`, or 5 | `8`                    |
-| `fps`          | Frames per second, up to 30                                                  | `10`                                       | `20`                   |
-| `start`        | Vertical position where the capture starts, in pixels                        | `0`                                        | `600`                  |
-| `stop`         | Vertical position where the scroll stops, in pixels                          | bottom of the page                         | `2000`                 |
-| `delay`        | Extra time to wait once the page is loaded, in seconds                       | `0`                                        | `2`                    |
-| `hide`         | CSS selectors of elements to hide, one per line                              |                                            | `.cookie-banner`       |
-| `script`       | JavaScript to run in the page, see [below](#show-your-website-in-action)     |                                            | `await click('#menu')` |
-| `color_scheme` | Theme requested from the page, light or dark                                 | `light`                                    | `dark`                 |
-| `quality`      | WebP quality, from 1 to 100 (lossless). GIF files ignore it                  | `80`                                       | `100`                  |
-| `branch`       | Branch to publish the file to, separate from your code                       | not published                              | `website-to-gif`       |
-| `token`        | Token used to publish the file                                               | the token of the job                       |                        |
-
-## Outputs
-
-| Name   | Description                                             |
-| ------ | ------------------------------------------------------- |
-| `path` | Path of the created file, relative to the repository    |
-| `url`  | URL of the published file, if `branch` is set           |
-
-## Examples
-
-### Record animations without scrolling
+Click, type, wait: the script is recorded as it runs.
 
 ```yaml
 with:
-  url: https://github.com/features/copilot
-  scroll: false
-  start: 1500
-  duration: 4
-```
-
-![An animated web page, recorded without scrolling](docs/images/animation.gif)
-
-### Show your website in action
-
-```yaml
-with:
-  url: https://example.com
+  url: https://vite.dev/guide/
   scroll: false
   script: |
     await wait(1)
-    await click("#search")
-    await type("#search input", "hello")
-    await wait(2)
+    await click(".VPNavBarSearchButton")
+    await type("#localsearch-input", "plugin")
+    await wait(1)
 ```
 
-The script is recorded until it ends, plus one second. When scrolling, it runs before the capture instead, for example to sign in or open a menu. It can use the whole JavaScript of the page, and three helpers:
+<img src="docs/images/script.gif" alt="A search typed on the Vite website" width="800">
 
-- `wait(seconds)`
-- `click(selector)` waits for the element to exist, then clicks on it
-- `type(selector, text)` types some text in a field, like a person would
+`wait(seconds)`, `click(selector)` and `type(selector, text)` are built in, and any other JavaScript works too. If the page scrolls, the script runs before the capture instead.
 
-### Follow the theme of the reader
-
-Capture the page twice, with `color_scheme: light` and `color_scheme: dark`, then let GitHub pick the right one:
-
-```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/OWNER/REPOSITORY/raw/website-to-gif/dark.gif">
-  <img src="https://github.com/OWNER/REPOSITORY/raw/website-to-gif/light.gif" alt="Demo">
-</picture>
-```
-
-### Hide a cookie banner
+### Hide cookie banners
 
 ```yaml
 with:
@@ -151,37 +80,94 @@ with:
     .newsletter-popup
 ```
 
-### Capture a website built in the same job
+### Match the reader's theme
+
+Create one file per theme, and GitHub shows the right one.
 
 ```yaml
-- run: npx serve dist --listen 3000 &
-- uses: PabloLec/website-to-gif@3.0.0
-  with:
-    url: http://localhost:3000
+steps:
+  - uses: PabloLec/website-to-gif@3.0.0
+    with:
+      url: https://example.com
+      output: light.gif
+      branch: website-to-gif
+  - uses: PabloLec/website-to-gif@3.0.0
+    with:
+      url: https://example.com
+      output: dark.gif
+      color_scheme: dark
+      branch: website-to-gif
 ```
 
-## Tips
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/OWNER/REPOSITORY/raw/website-to-gif/dark.gif">
+  <img src="https://github.com/OWNER/REPOSITORY/raw/website-to-gif/light.gif" alt="Demo">
+</picture>
+```
 
-- **File too large?** Use WebP, or lower `width`, `fps` or `duration`.
-- **Page too long?** Set `stop`, or a `duration` to scroll faster.
-- **Not on `ubuntu-latest`?** The runner needs Chrome or Chromium, in its `PATH` or in the `CHROME_PATH` variable.
+### Capture a phone screen
 
-## Migrating from v2
+```yaml
+with:
+  url: https://example.com
+  viewport: 390x844
+  width: 390
+```
 
-| v2                                        | v3                                                           |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `save_path`, `file_name`, `file_format`   | `output: docs/demo.gif`                                      |
-| `window_width`, `window_height`           | `viewport: 1920x1080`, now `1280x720` by default             |
-| `final_width`, `final_height`             | `width`, now `800` by default, the height is computed                     |
-| `scroll_step`, `time_per_frame`           | `scroll_speed`, `fps`                                        |
-| `start_y`, `stop_y`                       | `start`, `stop`                                              |
-| `start_delay` in milliseconds             | `delay` in seconds                                           |
-| `no_scoll`, which had no effect           | `scroll: false`                                              |
-| `number_of_frames`, `time_between_frames` | `duration`, `fps`                                            |
-| `resizing_filter`                         | Removed, the page is rendered directly at the requested size |
+### Capture a site before it is online
 
-Pages are now rendered with Chrome instead of Firefox, and the action no longer uses Docker.
+```yaml
+steps:
+  - uses: actions/checkout@v7
+  - run: npm ci && npm run build
+  - run: npx serve dist --listen 3000 &
+  - uses: PabloLec/website-to-gif@3.0.0
+    with:
+      url: http://localhost:3000
+      branch: website-to-gif
+```
+
+## Options
+
+Only `url` is required.
+
+| Page           |                                                | Default    |
+| -------------- | ---------------------------------------------- | ---------- |
+| `url`          | Page to capture                                |            |
+| `viewport`     | Size of the browser window                     | `1280x720` |
+| `color_scheme` | `light` or `dark`                              | `light`    |
+| `hide`         | Elements to hide, one CSS selector per line    |            |
+| `script`       | JavaScript to run in the page                  |            |
+| `delay`        | Extra seconds to wait after the page is loaded | `0`        |
+
+| Animation      |                                                   | Default            |
+| -------------- | ------------------------------------------------- | ------------------ |
+| `scroll`       | `false` records the page without scrolling        | `true`             |
+| `scroll_speed` | Pixels per second                                 | `250`              |
+| `duration`     | Length in seconds. When scrolling, sets the speed | automatic          |
+| `start`        | Where to start, in pixels from the top            | `0`                |
+| `stop`         | Where to stop scrolling, in pixels from the top   | bottom of the page |
+| `fps`          | Frames per second, up to `30`                     | `10`               |
+
+| File      |                                                 | Default          |
+| --------- | ----------------------------------------------- | ---------------- |
+| `output`  | Path of the file, ending with `.gif` or `.webp` | `demo.gif`       |
+| `width`   | Width in pixels, the height follows             | `800`            |
+| `quality` | WebP quality, from `1` to `100` (lossless)      | `80`             |
+| `branch`  | Branch to publish the file to                   | not published    |
+| `token`   | Token used to publish                           | token of the job |
+
+Without `branch`, the file is only created in the workspace: commit it, upload it or deploy it as you like. The action returns its `path`, and its `url` once published.
+
+## Good to know
+
+- **The file is too large?** Use `.webp`, or lower `width`, `fps` or `duration`.
+- **The page is too long?** Set `stop`, or raise `scroll_speed`.
+- **Your branches are safe.** The action never writes to your default branch, nor to a branch that already has a history.
+- **Your own runner?** It needs Chrome or Chromium.
+- **Coming from v2?** Read the [migration guide](docs/migration-v3.md).
 
 ## Contributing
 
-Feel free to open an [issue](https://github.com/PabloLec/website-to-gif/issues) or a pull request. The action has no dependencies: with Node.js 24 and Chrome installed, `npm test` is all you need.
+Ideas and bugs are welcome in the [issues](https://github.com/PabloLec/website-to-gif/issues). To work on the code, you only need Node.js 24 and Chrome: there is nothing to install, just run `npm test`.

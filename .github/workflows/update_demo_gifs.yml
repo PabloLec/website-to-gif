@@ -24,18 +24,22 @@ jobs:
       - name: Capture a page while scrolling
         uses: $/
         with:
-          url: https://docs.github.com/en/get-started/quickstart/be-social
+          url: https://vite.dev
           output: docs/images/scroll.gif
+          scroll_speed: 400
+          stop: 1500
 
-      - name: Record an animated page
+      - name: Record a script
         uses: $/
         with:
-          url: https://github.com/features/copilot
-          output: docs/images/animation.gif
+          url: https://vite.dev/guide/
+          output: docs/images/script.gif
           scroll: false
-          start: 1500
-          duration: 4
-          hide: "#wcpConsentBannerCtrl"
+          script: |
+            await wait(1)
+            await click(".VPNavBarSearchButton")
+            await type("#localsearch-input", "plugin")
+            await wait(1)
 
       - name: Open a pull request with the new GIFs
         env:

@@ -1,5 +1,5 @@
 name: Auto Website to GIF or WebP
-description: Turn a web page into an animated GIF or WebP for your README
+description: Show your website in your README, always up to date, as a smooth GIF or WebP
 author: Pablo Lecolinet
 branding:
   color: green
@@ -7,10 +7,10 @@ branding:
 
 inputs:
   url:
-    description: URL of the page to capture
+    description: Page to capture
     required: true
   output:
-    description: File to create in the repository, .gif or .webp. Missing folders are created
+    description: Path of the file, ending with .gif or .webp
     required: false
     default: "demo.gif"
   viewport:
@@ -18,11 +18,11 @@ inputs:
     required: false
     default: "1280x720"
   width:
-    description: Width of the file, in pixels. The height follows the shape of the viewport
+    description: Width of the file in pixels, the height follows
     required: false
     default: "800"
   scroll:
-    description: Scroll the page. Set to false to record its animations in place
+    description: Scroll the page. false records it without scrolling
     required: false
     default: "true"
   scroll_speed:
@@ -30,7 +30,7 @@ inputs:
     required: false
     default: "250"
   duration:
-    description: Length of the animation, in seconds. When scrolling, replaces scroll_speed
+    description: Length in seconds. When scrolling, sets the speed
     required: false
     default: ""
   fps:
@@ -38,47 +38,47 @@ inputs:
     required: false
     default: "10"
   start:
-    description: Vertical position where the capture starts, in pixels
+    description: Where to start, in pixels from the top
     required: false
     default: "0"
   stop:
-    description: Vertical position where the scroll stops, in pixels
+    description: Where to stop scrolling, in pixels from the top. Bottom of the page by default
     required: false
     default: ""
   delay:
-    description: Extra time to wait once the page is loaded, in seconds
+    description: Extra seconds to wait after the page is loaded
     required: false
     default: "0"
   hide:
-    description: CSS selectors of elements to hide, one per line
+    description: Elements to hide, one CSS selector per line
     required: false
     default: ""
   script:
-    description: JavaScript to run in the page, before scrolling or during the recording without scroll
+    description: JavaScript to run in the page. Recorded if the page does not scroll
     required: false
     default: ""
   color_scheme:
-    description: Theme requested from the page, light or dark
+    description: light or dark
     required: false
     default: "light"
   quality:
-    description: WebP quality, from 1 to 100 (lossless). GIF files ignore it
+    description: WebP quality, from 1 to 100 (lossless)
     required: false
     default: "80"
   branch:
-    description: Branch to publish the file to, separate from your code. Nothing is published by default
+    description: Branch to publish the file to. Not published by default
     required: false
     default: ""
   token:
-    description: Token used to publish the file
+    description: Token used to publish
     required: false
     default: ${{ github.token }}
 
 outputs:
   path:
-    description: Path of the created file, relative to the repository
+    description: Path of the created file
   url:
-    description: URL of the published file, if branch is set
+    description: URL of the published file
 
 runs:
   using: node24

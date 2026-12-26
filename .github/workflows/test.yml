@@ -1,0 +1,80 @@
+name: Run tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: scroll-gif
+            file_format: GIF
+            no_scroll: false
+            frames: 6
+          - name: scroll-webp
+            file_format: WebP
+            no_scroll: false
+            frames: 6
+          - name: no-scroll-gif
+            file_format: GIF
+            no_scroll: true
+            frames: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Capture the test page
+        uses: $/
+        with:
+          url: "file:///github/workspace/tests/page.html"
+          save_path: "/tests"
+          file_name: output
+          file_format: ${{ matrix.file_format }}
+          window_width: 1280
+          window_height: 720
+          scroll_step: 100
+          stop_y: 500
+          no_scroll: ${{ matrix.no_scroll }}
+          number_of_frames: 10
+
+      - name: Check the generated file
+        env:
+          FILE_FORMAT: ${{ matrix.file_format }}
+          FRAMES: ${{ matrix.frames }}
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet --only-binary :all: -r requirements.txt
+          /tmp/venv/bin/python tests/check_output.py "tests/output.${FILE_FORMAT,,}" "$FILE_FORMAT" "$FRAMES"
+
+  # Runs without checking out or executing any PR code; the token is only used to call the GitHub API.
+  automerge-dependabot:
+    runs-on: ubuntu-latest
+    needs: test
+    permissions: {}
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Enable auto-merge for Dependabot PRs
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.DEPENDABOT_TOKEN }}

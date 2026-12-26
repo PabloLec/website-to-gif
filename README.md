@@ -5,7 +5,7 @@
     <img src="docs/images/ss_15_tps_80.gif">
 </p>
 <p align="center">
-    <b>This Github Action automatically creates a animated GIF or WebP from a given web page to display on your project README (or anywhere else).</b>
+    <b>This GitHub Action automatically creates an animated GIF or WebP from a given web page to display on your project README (or anywhere else).</b>
 </p>
 
 ## Usage
@@ -25,8 +25,10 @@ on: push
 jobs:
   generate-gif:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - name: Website to file
         uses: PabloLec/website-to-gif@2.1.5
         with:
@@ -36,7 +38,7 @@ jobs:
           git config --global user.name "PabloLec/website-to-gif"
           git config --global user.email "action@github.com"
           git add .
-          git commit -m 'Update file'
+          git diff --cached --quiet || git commit -m 'Update file'
           git push
 ```
 
@@ -59,7 +61,7 @@ See [official GitHub doc](https://docs.github.com/en/actions/reference/workflow-
 | scroll_step          | Number of pixels by scroll                                                                                                    | 25 (px)         | `scroll_step: 50`                |
 | time_per_frame       | Milliseconds per frame                                                                                                        | 100 (ms)        | `time_per_frame: 200`            |
 | start_delay          | Number of milliseconds to wait for before starting capture                                                                    | 0 (ms)          | `start_delay: 100`               |
-| no_scoll             | Capture GIF without page scroll, will discard any scroll related parameter                                                    | false           | `no_scoll: true`                 |
+| no_scroll            | Capture without page scroll at `start_y`, will discard any other scroll parameter                                             | false           | `no_scroll: true`                 |
 | time_between_frames  | Number of milliseconds between frame captures if no_scroll is true                                                            | 100 (ms)        | `time_between_frames: 200`       |
 | number_of_frames     | Number of frames to be captured if no_scroll is true                                                                           | 20              | `number_of_frames: 50`           |
 | resizing_filter      | Filter used to resize frames, see https://pillow.readthedocs.io/en/stable/reference/Image.html?highlight=resize#PIL.Image.Image.resize | LANCZOS         | `resizing_filter: "LANCZOS"`     |
@@ -81,7 +83,7 @@ Increase or decrease `scroll_step` and `time_per_frame` to modify file rendering
 
 You can also capture pages without scrolling
 
-#### `no_scoll: true` `time_per_frame: 100` `time_between_frames: 100` `number_of_frames: 50`
+#### `no_scroll: true` `time_per_frame: 100` `time_between_frames: 100` `number_of_frames: 50`
 ![](/docs/images/animated_no_scroll.gif)
 
 ## WebP

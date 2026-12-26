@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>website-to-gif test page</title>
+    <style>
+      body { margin: 0; height: 3000px; background: linear-gradient(red, yellow, blue); }
+      #counter { position: fixed; top: 200px; left: 200px; font: bold 200px sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="counter">0</div>
+    <script>
+      let count = 0;
+      setInterval(() => { document.getElementById("counter").textContent = ++count; }, 20);
+    </script>
+  </body>
+</html>

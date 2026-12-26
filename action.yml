@@ -1,5 +1,5 @@
 name: Auto Website to GIF or WebP
-description: "Upgrade your README with a fresh file of a web page."
+description: Show your website in your README, always up to date, as a smooth GIF or WebP
 author: Pablo Lecolinet
 branding:
   color: green
@@ -7,77 +7,79 @@ branding:
 
 inputs:
   url:
-    description: Web page URL to be captured
+    description: Page to capture
     required: true
-  save_path:
-    description: File saving path, starts with /, defaults to repo root
+  output:
+    description: Path of the file, ending with .gif or .webp
     required: false
-    default: '/'
-  file_format:
-    description: Save as GIF or WebP, defaults to GIF
+    default: "demo.gif"
+  viewport:
+    description: Size of the browser window, in pixels
     required: false
-    default: 'GIF'
-  file_name:
-    description: File name, do not include extension or path, defaults to 'demo'
+    default: "1280x720"
+  width:
+    description: Width of the file in pixels, the height follows
     required: false
-    default: 'demo'
-  window_width:
-    description: Browser window width, defaults to 1920 (px)
+    default: "800"
+  scroll:
+    description: Scroll the page. false records it without scrolling
     required: false
-    default: 1920
-  window_height:
-    description: Browser window height, defaults to 1080 (px)
+    default: "true"
+  scroll_speed:
+    description: Scroll speed, in pixels per second
     required: false
-    default: 1080
-  start_y:
-    description: Position where capture should start, defaults to 0 (px)
+    default: "250"
+  duration:
+    description: Length in seconds. When scrolling, sets the speed
     required: false
-    default: 0
-  stop_y:
-    description: Position where capture should stop, defaults to bottom of page
+    default: ""
+  fps:
+    description: Frames per second, up to 30
     required: false
-    default: 0
-  final_width:
-    description: Final width, defaults to 640 (px)
+    default: "10"
+  start:
+    description: Where to start, in pixels from the top
     required: false
-    default: 640
-  final_height:
-    description: Final height, defaults to 360 (px)
+    default: "0"
+  stop:
+    description: Where to stop scrolling, in pixels from the top. Bottom of the page by default
     required: false
-    default: 360
-  scroll_step:
-    description: Number of pixels by scroll, defaults to 25 (px)
+    default: ""
+  delay:
+    description: Extra seconds to wait after the page is loaded
     required: false
-    default: 25
-  time_per_frame:
-    description: Milliseconds per frame, defaults to 100 (ms)
+    default: "0"
+  hide:
+    description: Elements to hide, one CSS selector per line
     required: false
-    default: 100
-  resizing_filter:
-    description: Filter used to resize frames, see https://pillow.readthedocs.io/en/stable/reference/Image.html?highlight=resize#PIL.Image.Image.resize, defaults to LANCZOS
+    default: ""
+  script:
+    description: JavaScript to run in the page. Recorded if the page does not scroll
     required: false
-    default: 'LANCZOS'
-  start_delay:
-    description: Number of milliseconds to wait for before starting capture, defaults to 0 (ms)
+    default: ""
+  color_scheme:
+    description: light or dark
     required: false
-    default: 0
-  no_scroll:
-    description: Capture without page scroll at start_y, will discard any other scroll related parameter, defaults to false
+    default: "light"
+  quality:
+    description: WebP quality, from 1 to 100 (lossless)
     required: false
-    default: false
-  no_scoll:
-    description: Former misspelled name of no_scroll
+    default: "80"
+  branch:
+    description: Branch to publish the file to. Not published by default
     required: false
-    deprecationMessage: Use no_scroll instead
-  time_between_frames:
-    description: Number of milliseconds between frame captures if no_scroll is true, defaults to 100 (ms)
+    default: ""
+  token:
+    description: Token used to publish
     required: false
-    default: 100
-  number_of_frames:
-    description: Number of frames to be captured if no_scroll is true, defaults to 20
-    required: false
-    default: 20
+    default: ${{ github.token }}
+
+outputs:
+  path:
+    description: Path of the created file
+  url:
+    description: URL of the published file
 
 runs:
-  using: "docker"
-  image: "Dockerfile"
+  using: node24
+  main: src/index.js

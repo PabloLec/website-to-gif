@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Clock test page</title>
+    <style>
+      #moving { position: absolute; left: 0; width: 10px; height: 10px; animation: move 10s linear infinite; }
+      @keyframes move { to { transform: translateX(1000px); } }
+    </style>
+  </head>
+  <body>
+    <div id="moving"></div>
+    <script>
+      window.counters = { frames: 0, ticks: 0, cancelled: 0 };
+      requestAnimationFrame(function count() {
+        counters.frames++;
+        requestAnimationFrame(count);
+      });
+      setInterval(() => counters.ticks++, 50);
+      clearTimeout(setTimeout(() => counters.cancelled++, 350));
+    </script>
+  </body>
+</html>

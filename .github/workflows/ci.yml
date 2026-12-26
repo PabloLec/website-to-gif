@@ -1,0 +1,117 @@
+# Pull request: test, then merge if it comes from Dependabot.
+# main: test, then release if the action has changed.
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Never interrupt a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Run tests
+        run: npm test
+
+      # Checks action.yml itself: input names, default values and output.
+      - name: Run the action
+        id: demo
+        uses: $/
+        with:
+          url: file://${{ github.workspace }}/test/page.html
+          output: new-folder/demo.gif
+
+      - name: Check the created file
+        run: test -s "$FILE"
+        env:
+          FILE: ${{ steps.demo.outputs.path }}
+
+  # Runs without checking out or executing any PR code; the token is only used to call the GitHub API.
+  automerge-dependabot:
+    name: Auto-merge Dependabot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: test
+    permissions: {}
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Enable auto-merge for Dependabot PRs
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.DEPENDABOT_TOKEN }}
+
+  # Publishes a version when the action itself has changed since the last one.
+  # This job can write to the repository: it must never use an external action.
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write # Create the release and move the major tag.
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The next patch, unless package.json asks for a higher version.
+      - name: Publish a release
+        id: publish
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+          changes=$(gh api "repos/$GH_REPO/compare/$latest...$GITHUB_SHA" \
+            --jq '[.files[].filename | select(. == "action.yml" or . == "package.json" or startswith("src/"))] | length')
+          if [ "$changes" -eq 0 ]; then
+            echo "The action has not changed since $latest: nothing to release."
+            exit 0
+          fi
+
+          wanted=$(gh api "repos/$GH_REPO/contents/package.json?ref=$GITHUB_SHA" --jq '.content | @base64d | fromjson | .version')
+          next="${latest%.*}.$((${latest##*.} + 1))"
+          next=$(printf '%s\n' "$next" "$wanted" | sort -V | tail -1)
+          [[ "$next" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid version: $next"; exit 1; }
+          gh release create "$next" --target "$GITHUB_SHA" --title "$next" --generate-notes --latest
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+
+      # Always checked, so that running a failed job again repairs it.
+      - name: Point the major tag (v3) to the latest release
+        env:
+          VERSION: ${{ steps.publish.outputs.version }}
+        run: |
+          sha=$(gh api "repos/$GH_REPO/commits/$VERSION" --jq .sha)
+          tag="v${VERSION%%.*}"
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$sha" -F force=true --silent
+          else
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" --silent
+          fi
+          echo "$tag now points to $VERSION ($sha)"

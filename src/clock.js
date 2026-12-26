@@ -17,6 +17,7 @@ export function installClock() {
   const timers = new Map();
   const animationFrames = new Map();
   const heldAnimations = new WeakSet();
+  const initialAnimations = new WeakSet();
   const heldVideos = new Map(); // With their position, in seconds.
   let frozen = false;
   let time = 0;
@@ -107,7 +108,10 @@ export function installClock() {
       if (heldAnimations.has(animation) || animation.playState !== "running") continue;
       if (animation.timeline !== document.timeline) continue;
       heldAnimations.add(animation);
+      // Those started since the clock is frozen have only moved in real time, which does not count.
+      const position = initialAnimations.has(animation) ? animation.currentTime : 0;
       animation.pause();
+      animation.currentTime = position; // Otherwise it would only stop at the next refresh.
       found = true;
     }
     for (const video of document.querySelectorAll("video")) {
@@ -160,6 +164,7 @@ export function installClock() {
         apply: () => new real.Date(currentDate()).toString(),
         get: (target, key) => (key === "now" ? currentDate : Reflect.get(target, key)),
       });
+      for (const animation of document.getAnimations()) initialAnimations.add(animation);
       holdMedia();
     },
 

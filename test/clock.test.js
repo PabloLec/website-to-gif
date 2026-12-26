@@ -39,7 +39,8 @@ test("time only moves when asked to, at the same pace for everything", async () 
   assert.ok(Math.abs(last.date - first.date - 500) <= 1);
   assert.equal(last.date, last.newDate);
   assert.ok(Math.abs(last.left - first.left - 50) < 0.5, `moved by ${last.left - first.left} px`);
-  assert.equal(last.ticks - first.ticks, 10);
+  // One more if a tick was already due when the clock was frozen.
+  assert.ok([10, 11].includes(last.ticks - first.ticks), `${last.ticks - first.ticks} ticks`);
   assert.ok(Math.abs(last.frames - first.frames - 30) <= 5, `${last.frames - first.frames} frames`);
   assert.equal(last.cancelled, 0);
 });

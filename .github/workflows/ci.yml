@@ -1,4 +1,6 @@
-name: Test and release
+# Pull request: test, then merge if it comes from Dependabot.
+# main: test, then release if the action has changed.
+name: CI
 
 on:
   push:
@@ -15,7 +17,9 @@ concurrency:
 
 jobs:
   test:
+    name: Test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -48,7 +52,9 @@ jobs:
 
   # Runs without checking out or executing any PR code; the token is only used to call the GitHub API.
   automerge-dependabot:
+    name: Auto-merge Dependabot
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: test
     permissions: {}
     if: >-
@@ -63,13 +69,15 @@ jobs:
           GH_TOKEN: ${{ secrets.DEPENDABOT_TOKEN }}
 
   # Publishes a version when the action itself has changed since the last one.
-  # The only job that can write to the repository: it must never use an external action.
+  # This job can write to the repository: it must never use an external action.
   release:
+    name: Release
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
-      contents: write
+      contents: write # Create the release and move the major tag.
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}

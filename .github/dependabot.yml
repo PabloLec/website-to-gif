@@ -7,7 +7,7 @@ updates:
     # Wait a few days before proposing a fresh release (limits exposure to compromised releases).
     cooldown:
       default-days: 7
-    # A single pull request. Also required by CodeQL, which fails when its init and analyze steps use different versions.
+    # A single pull request, so a single CI run.
     groups:
       github-actions:
         patterns:

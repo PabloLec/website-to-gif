@@ -11,10 +11,12 @@ concurrency:
 
 jobs:
   update-gifs:
+    name: Update demo GIFs
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # Push the branch.
+      pull-requests: write # Open the pull request.
     # This job can write to the repository: it must never use an external action.
     steps:
       - name: Capture a page while scrolling

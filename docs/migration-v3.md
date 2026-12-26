@@ -20,7 +20,7 @@ Version 3 is a complete rewrite: faster, sharper, and with simpler options.
 **After**
 
 ```yaml
-- uses: PabloLec/website-to-gif@3.0.0
+- uses: PabloLec/website-to-gif@v3
   with:
     url: https://example.com
     output: docs/demo.gif

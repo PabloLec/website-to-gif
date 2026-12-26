@@ -1,4 +1,4 @@
-name: Run tests
+name: Test and release
 
 on:
   push:
@@ -10,7 +10,8 @@ permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Never interrupt a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -60,3 +61,49 @@ jobs:
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.DEPENDABOT_TOKEN }}
+
+  # Publishes a version when the action itself has changed since the last one.
+  # The only job that can write to the repository: it must never use an external action.
+  release:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The next patch, unless package.json asks for a higher version.
+      - name: Publish a release
+        id: publish
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName)
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+          changes=$(gh api "repos/$GH_REPO/compare/$latest...$GITHUB_SHA" \
+            --jq '[.files[].filename | select(. == "action.yml" or . == "package.json" or startswith("src/"))] | length')
+          if [ "$changes" -eq 0 ]; then
+            echo "The action has not changed since $latest: nothing to release."
+            exit 0
+          fi
+
+          wanted=$(gh api "repos/$GH_REPO/contents/package.json?ref=$GITHUB_SHA" --jq '.content | @base64d | fromjson | .version')
+          next="${latest%.*}.$((${latest##*.} + 1))"
+          next=$(printf '%s\n' "$next" "$wanted" | sort -V | tail -1)
+          [[ "$next" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid version: $next"; exit 1; }
+          gh release create "$next" --target "$GITHUB_SHA" --title "$next" --generate-notes --latest
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+
+      # Always checked, so that running a failed job again repairs it.
+      - name: Point the major tag (v3) to the latest release
+        env:
+          VERSION: ${{ steps.publish.outputs.version }}
+        run: |
+          sha=$(gh api "repos/$GH_REPO/commits/$VERSION" --jq .sha)
+          tag="v${VERSION%%.*}"
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$sha" -F force=true --silent
+          else
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" --silent
+          fi
+          echo "$tag now points to $VERSION ($sha)"

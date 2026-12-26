@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: PabloLec/website-to-gif@3.0.0
+      - uses: PabloLec/website-to-gif@v3
         with:
           url: https://example.com
           branch: website-to-gif
@@ -86,12 +86,12 @@ Create one file per theme, and GitHub shows the right one.
 
 ```yaml
 steps:
-  - uses: PabloLec/website-to-gif@3.0.0
+  - uses: PabloLec/website-to-gif@v3
     with:
       url: https://example.com
       output: light.gif
       branch: website-to-gif
-  - uses: PabloLec/website-to-gif@3.0.0
+  - uses: PabloLec/website-to-gif@v3
     with:
       url: https://example.com
       output: dark.gif
@@ -122,7 +122,7 @@ steps:
   - uses: actions/checkout@v7
   - run: npm ci && npm run build
   - run: npx serve dist --listen 3000 &
-  - uses: PabloLec/website-to-gif@3.0.0
+  - uses: PabloLec/website-to-gif@v3
     with:
       url: http://localhost:3000
       branch: website-to-gif
@@ -166,8 +166,12 @@ Without `branch`, the file is only created in the workspace: commit it, upload i
 - **The page is too long?** Set `stop`, or raise `scroll_speed`.
 - **Your branches are safe.** The action never writes to your default branch, nor to a branch that already has a history.
 - **Your own runner?** It needs Chrome or Chromium.
+- **`@v3` follows every 3.x release.** To choose when you update, use an exact version such as `@3.0.0`.
+- **Nothing hidden inside.** The action has no dependencies: the code in this repository is all that runs.
 - **Coming from v2?** Read the [migration guide](docs/migration-v3.md).
 
 ## Contributing
 
 Ideas and bugs are welcome in the [issues](https://github.com/PabloLec/website-to-gif/issues). To work on the code, you only need Node.js 24 and Chrome: there is nothing to install, just run `npm test`.
+
+A change to the action merged into `main` is tested, then released as the next patch. For a minor or major version, raise `version` in `package.json` in the same pull request.

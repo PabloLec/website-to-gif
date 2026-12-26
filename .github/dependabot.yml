@@ -3,17 +3,21 @@ updates:
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
     # Wait a few days before proposing a fresh release (limits exposure to compromised releases).
     # Security updates are not delayed.
     cooldown:
       default-days: 7
+    groups:
+      pip:
+        patterns:
+          - "*"
     assignees:
       - "PabloLec"
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
     cooldown:
       default-days: 7
     assignees:
@@ -21,13 +25,13 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "monthly"
     cooldown:
       default-days: 7
-    # CodeQL fails when its init and analyze steps use different versions.
+    # A single pull request. Also required by CodeQL, which fails when its init and analyze steps use different versions.
     groups:
-      codeql:
+      github-actions:
         patterns:
-          - "github/codeql-action/*"
+          - "*"
     assignees:
       - "PabloLec"

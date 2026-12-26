@@ -14,14 +14,6 @@ updates:
           - "*"
     assignees:
       - "PabloLec"
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "monthly"
-    cooldown:
-      default-days: 7
-    assignees:
-      - "PabloLec"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

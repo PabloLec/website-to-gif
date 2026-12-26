@@ -41,10 +41,11 @@ jobs:
           persist-credentials: false
 
       - name: Capture the test page
+        id: capture
         uses: $/
         with:
-          url: "file:///github/workspace/tests/page.html"
-          save_path: "/tests"
+          url: "file://${{ github.workspace }}/tests/page.html"
+          save_path: "/tests/output"
           file_name: output
           file_format: ${{ matrix.file_format }}
           window_width: 1280
@@ -56,12 +57,11 @@ jobs:
 
       - name: Check the generated file
         env:
+          FILE: ${{ steps.capture.outputs.path }}
           FILE_FORMAT: ${{ matrix.file_format }}
           FRAMES: ${{ matrix.frames }}
-        run: |
-          python3 -m venv /tmp/venv
-          /tmp/venv/bin/pip install --quiet --only-binary :all: -r requirements.txt
-          /tmp/venv/bin/python tests/check_output.py "tests/output.${FILE_FORMAT,,}" "$FILE_FORMAT" "$FRAMES"
+        # Pillow comes from the virtual environment created by the action.
+        run: '"$RUNNER_TEMP/website-to-gif/bin/python" tests/check_output.py "$FILE" "$FILE_FORMAT" "$FRAMES"'
 
   # Runs without checking out or executing any PR code; the token is only used to call the GitHub API.
   automerge-dependabot:

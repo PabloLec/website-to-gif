@@ -11,16 +11,14 @@
 ## Usage
 
 
-In your GitHub repo, create a workflow file or extend an existing one. (e.g. `.github/workflows/gif.yml`)
+In your GitHub repo, create a workflow file such as `.github/workflows/gif.yml`. Change the `url` and add any other [input](#inputs) you need.
 
-You have to also include a step to `checkout` and commit to the repo.
-You can use the following example `gif.yml`. Make sure to modify the `url` value and add any other [input](#Inputs) you want to use.
-
-`.github/workflows/gif.yml`
-``` yaml
+```yaml
 name: Generate demo file
 
-on: push
+on:
+  push:
+    branches: [ main ]
 
 jobs:
   generate-gif:
@@ -30,41 +28,54 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Website to file
-        uses: PabloLec/website-to-gif@2.1.5
+        id: capture
+        uses: PabloLec/website-to-gif@3.0.0
         with:
           url: "https://docs.github.com/en/get-started"
       - name: Commit file to GH repo
+        env:
+          FILE: ${{ steps.capture.outputs.path }}
         run: |
-          git config --global user.name "PabloLec/website-to-gif"
-          git config --global user.email "action@github.com"
-          git add .
-          git diff --cached --quiet || git commit -m 'Update file'
+          git config user.name "PabloLec/website-to-gif"
+          git config user.email "action@github.com"
+          git add "$FILE"
+          git diff --cached --quiet || git commit -m 'Update demo file'
           git push
 ```
 
 See [official GitHub doc](https://docs.github.com/en/actions/reference/workflow-syntax-for-github-actions) to further customize your workflow.
 
+### Requirements
+
+The action runs directly on the runner, without Docker. It needs Python 3.10+ (with `venv`) and Google Chrome, both preinstalled on GitHub-hosted Ubuntu runners.
+
 ## Inputs
 
-| Name                 | Description                                                                                                                   | Default         | Example                          |
-|----------------------|-------------------------------------------------------------------------------------------------------------------------------|-----------------|----------------------------------|
-| url                  | Web page URL to be captured. **Required**                                                                                                   |                 | `url: "https://docs.github.com"` |
-| save_path            | File saving path, starts with `/`. Make sure the path you provide already exists as this action will not create any directory. | repo root       | `save_path: "/docs/images/"`     |
-| file_format          | Output file format, currently support GIF and WebP                                                                             | GIF             | `file_format: "WebP"`            |
-| file_name            | File name, **do not include extension or path**                                                                                | demo            | `file_name: "ss_25_tps_100"`     |
-| window_width         | Browser window width                                                                                                          | 1920 (px)       | `window_width: 1366`             |
-| window_height        | Browser window height                                                                                                         | 1080 (px)       | `window_height: 768`             |
-| stop_y               | Position where file capture should stop                                                                                       | bottom of page  | `stop_y: 800`                    |
-| start_y              | Position where file capture should start                                                                                      | 0 (px)          | `start_y: 1024`                  |
-| final_width          | Final file width                                                                                                              | 640 (px)        | `final_width: 1024`              |
-| final_height         | Final file height                                                                                                             | 360 (px)        | `final_height: 576`              |
-| scroll_step          | Number of pixels by scroll                                                                                                    | 25 (px)         | `scroll_step: 50`                |
-| time_per_frame       | Milliseconds per frame                                                                                                        | 100 (ms)        | `time_per_frame: 200`            |
-| start_delay          | Number of milliseconds to wait for before starting capture                                                                    | 0 (ms)          | `start_delay: 100`               |
-| no_scroll            | Capture without page scroll at `start_y`, will discard any other scroll parameter                                             | false           | `no_scroll: true`                 |
-| time_between_frames  | Number of milliseconds between frame captures if no_scroll is true                                                            | 100 (ms)        | `time_between_frames: 200`       |
-| number_of_frames     | Number of frames to be captured if no_scroll is true                                                                           | 20              | `number_of_frames: 50`           |
-| resizing_filter      | Filter used to resize frames, see https://pillow.readthedocs.io/en/stable/reference/Image.html?highlight=resize#PIL.Image.Image.resize | LANCZOS         | `resizing_filter: "LANCZOS"`     |
+| Name                  | Description                                                                              | Default           | Example                          |
+| --------------------- | ---------------------------------------------------------------------------------------- | ----------------- | -------------------------------- |
+| `url`                 | **Required.** Web page URL to be captured                                                |                   | `url: "https://docs.github.com"` |
+| `save_path`           | Folder to save the file in, relative to the workspace. Created if missing                | repo root         | `save_path: "docs/images"`       |
+| `file_format`         | GIF or WebP                                                                              | GIF               | `file_format: "WebP"`            |
+| `file_name`           | File name, without extension or path                                                     | demo              | `file_name: "ss_25_tps_100"`     |
+| `window_width`        | Browser viewport width, in pixels                                                        | 1920              | `window_width: 1366`             |
+| `window_height`       | Browser viewport height, in pixels                                                       | 1080              | `window_height: 768`             |
+| `start_y`             | Position where the capture starts, in pixels                                             | 0                 | `start_y: 1024`                  |
+| `stop_y`              | Position where the capture stops, in pixels. 0 for the bottom of the page                | bottom of page    | `stop_y: 800`                    |
+| `final_width`         | Width of the generated file, in pixels                                                   | 640               | `final_width: 1024`              |
+| `final_height`        | Height of the generated file, in pixels. Keeps the viewport aspect ratio by default      | from aspect ratio | `final_height: 576`              |
+| `scroll_step`         | Number of pixels scrolled between two frames                                             | 25                | `scroll_step: 50`                |
+| `time_per_frame`      | Display time of each frame, in milliseconds                                              | 100               | `time_per_frame: 200`            |
+| `start_delay`         | Extra time to wait before the capture once the page is loaded, in milliseconds           | 0                 | `start_delay: 100`               |
+| `no_scroll`           | Capture the page at start_y without scrolling                                            | false             | `no_scroll: true`                |
+| `time_between_frames` | Time between two captures if no_scroll is true, in milliseconds                          | 100               | `time_between_frames: 200`       |
+| `number_of_frames`    | Number of frames to capture if no_scroll is true                                         | 20                | `number_of_frames: 50`           |
+| `resizing_filter`     | Pillow filter used to resize frames: NEAREST, BOX, BILINEAR, HAMMING, BICUBIC or LANCZOS | LANCZOS           | `resizing_filter: "BICUBIC"`     |
+
+## Outputs
+
+| Name   | Description                                          |
+| ------ | ---------------------------------------------------- |
+| `path` | Path of the generated file, relative to the workspace |
 
 ## Examples
 
@@ -88,7 +99,16 @@ You can also capture pages without scrolling
 
 ## WebP
 
-WebP rendering will take **a lot** of time to benefit from lossless quality and file size optimization.
+WebP files are lossless, so colors are better than with GIF, but they take longer to generate.
+
+## Migrating from v2
+
+- The action no longer uses Docker: a job running in a container needs Python and Chrome in its image.
+- Pages are rendered with Chrome instead of Firefox.
+- `no_scoll` is now spelled `no_scroll`, and works.
+- Scrolling stops as soon as the bottom of the page is visible. The last frame is then shown for one second.
+- `final_height` follows the viewport aspect ratio unless you set it.
+- `save_path` is created if it does not exist.
 
 ## Contributing
 

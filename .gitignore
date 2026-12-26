@@ -1,4 +1,5 @@
-.idea
-dev.py
-.vscode
-bin/
+.idea/
+.vscode/
+.venv/
+__pycache__/
+/tests/output/

@@ -5,6 +5,7 @@ import { Browser } from "./browser.js";
 import { capture, openPage } from "./capture.js";
 import { encodeGif } from "./gif.js";
 import { readInputs } from "./inputs.js";
+import { publish } from "./publish.js";
 import { encodeWebp } from "./webp.js";
 
 const LARGE_FILE = 10 * 1024 * 1024;
@@ -44,7 +45,15 @@ async function main() {
     console.log("::warning title=website-to-gif::The file is larger than 10 MB. Lower width, fps or duration, or use WebP");
   }
 
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `path=${inputs.output}\n`);
+  const outputs = { path: inputs.output };
+  if (inputs.branch) {
+    outputs.url = await publish({ ...inputs, file, output: inputs.output.replaceAll("\\", "/") });
+    console.log(`Published ${outputs.url}`);
+  }
+  if (process.env.GITHUB_OUTPUT) {
+    const lines = Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, lines.join(""));
+  }
 }
 
 main().catch((error) => {

@@ -13,7 +13,7 @@ test("default values", () => {
     output: "demo.gif",
     format: "gif",
     viewport: { width: 1280, height: 720 },
-    width: 640,
+    width: 800,
     scroll: true,
     fps: 10,
     scrollSpeed: 250,
@@ -22,6 +22,9 @@ test("default values", () => {
     stop: null,
     delay: 0,
     hide: [],
+    script: null,
+    branch: null,
+    token: "",
     colorScheme: "light",
     quality: 80,
   });
@@ -49,6 +52,7 @@ for (const [name, value] of Object.entries({
   start: "-1",
   color_scheme: "blue",
   quality: "101",
+  branch: "my branch",
 })) {
   test(`invalid ${name} is rejected`, () => {
     assert.throws(() => read({ [name]: value }), new RegExp(`^Error: "${name}"`));

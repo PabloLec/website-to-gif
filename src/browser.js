@@ -146,11 +146,17 @@ export class Browser {
   }
 
   /** Run a function in the page and return its result. */
-  async evaluate(fn, ...args) {
+  evaluate(fn, ...args) {
+    return this.run(`(${fn})(...${JSON.stringify(args)})`);
+  }
+
+  /** Run code in the page, as if it was triggered by the user. */
+  async run(expression) {
     const { result, exceptionDetails } = await this.send("Runtime.evaluate", {
-      expression: `(${fn})(...${JSON.stringify(args)})`,
+      expression,
       awaitPromise: true,
       returnByValue: true,
+      userGesture: true,
     });
     if (exceptionDetails) {
       throw new Error(exceptionDetails.exception?.description?.split("\n")[0] ?? exceptionDetails.text);

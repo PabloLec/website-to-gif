@@ -9,7 +9,13 @@ export async function encodeWebp(frames, { browser, quality }) {
   let size;
   let previous;
   let time = 0;
+  let lastImage;
   for (const { image, duration } of frames) {
+    if (lastImage?.equals(image)) {
+      time += duration;
+      continue;
+    }
+    lastImage = image;
     const { width, height, pixels } = decodePng(image);
     size ??= { width, height };
     const area = changedArea(previous, pixels, { width, height, channels: 3 });

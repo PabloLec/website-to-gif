@@ -8,8 +8,9 @@
 </p>
 
 - **Fast:** nothing to install, it uses the Chrome of the GitHub runner.
-- **Clean:** waits for fonts and images, hides cookie banners, and fails rather than capturing an error page.
-- **Light:** only stores what changes between two frames.
+- **Faithful:** waits for fonts and images, plays animations and videos at their real speed, and fails rather than capturing an error page.
+- **Interactive:** can click, type and run your own script, to show what your website does.
+- **Tidy:** can publish to a separate branch, so that your repository does not grow with each update.
 
 ## Usage
 
@@ -29,51 +30,72 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-
       - uses: PabloLec/website-to-gif@3.0.0
         with:
           url: https://example.com
-          output: docs/demo.gif
-
-      - name: Commit the file if it changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/demo.gif
-          git diff --cached --quiet || git commit -m "Update demo"
-          git push
+          output: demo.gif
+          branch: website-to-gif
 ```
 
-Then show it in your README:
+Run it once from the **Actions** tab, then show the file in your README:
 
 ```markdown
-![Demo](docs/demo.gif)
+![Demo](https://github.com/OWNER/REPOSITORY/raw/website-to-gif/demo.gif)
 ```
 
-> [!TIP]
-> Git keeps every version of the file forever. Prefer a schedule or a release to a run on each push, or your repository will grow quickly.
+The `website-to-gif` branch is created for you. It only holds the latest version of your files, in a single commit that is replaced each time. The action refuses to touch your default branch, or any branch that already has a history.
+
+<details>
+<summary>Commit the file next to your code instead</summary>
+
+Without `branch`, the action only creates the file, and you can do what you want with it. Git keeps every version of a file forever, so avoid doing this on each push.
+
+```yaml
+steps:
+  - uses: actions/checkout@v7
+  - uses: PabloLec/website-to-gif@3.0.0
+    with:
+      url: https://example.com
+      output: docs/demo.gif
+  - name: Commit the file if it changed
+    run: |
+      git config user.name "github-actions[bot]"
+      git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      git add docs/demo.gif
+      git diff --cached --quiet || git commit -m "Update demo"
+      git push
+```
+
+</details>
 
 ## Inputs
 
-| Name           | Description                                                                  | Default                                  | Example               |
-| -------------- | ---------------------------------------------------------------------------- | ---------------------------------------- | --------------------- |
-| `url`          | **Required.** URL of the page to capture                                     |                                          | `https://example.com` |
-| `output`       | File to create in the repository, .gif or .webp. Missing folders are created | `demo.gif`                               | `docs/demo.webp`      |
-| `viewport`     | Size of the browser window, in pixels                                        | `1280x720`                               | `390x844`             |
-| `width`        | Width of the file, in pixels. The height follows the shape of the viewport   | `640`                                    | `800`                 |
-| `scroll`       | Scroll the page. Set to `false` to record its animations in place            | `true`                                   | `false`               |
-| `scroll_speed` | Scroll speed, in pixels per second                                           | `250`                                    | `500`                 |
-| `duration`     | Length of the animation, in seconds. When scrolling, replaces `scroll_speed` | from `scroll_speed`, or 5 without scroll | `8`                   |
-| `fps`          | Frames per second, up to 30                                                  | `10`                                     | `20`                  |
-| `start`        | Vertical position where the capture starts, in pixels                        | `0`                                      | `600`                 |
-| `stop`         | Vertical position where the scroll stops, in pixels                          | bottom of the page                       | `2000`                |
-| `delay`        | Extra time to wait once the page is loaded, in seconds                       | `0`                                      | `2`                   |
-| `hide`         | CSS selectors of elements to hide, one per line                              |                                          | `.cookie-banner`      |
-| `color_scheme` | Theme requested from the page, light or dark                                 | `light`                                  | `dark`                |
-| `quality`      | WebP quality, from 1 to 100 (lossless). GIF files ignore it                  | `80`                                     | `100`                 |
+| Name           | Description                                                                  | Default                                    | Example                |
+| -------------- | ---------------------------------------------------------------------------- | ------------------------------------------ | ---------------------- |
+| `url`          | **Required.** URL of the page to capture                                     |                                            | `https://example.com`  |
+| `output`       | File to create in the repository, .gif or .webp. Missing folders are created | `demo.gif`                                 | `docs/demo.webp`       |
+| `viewport`     | Size of the browser window, in pixels                                        | `1280x720`                                 | `390x844`              |
+| `width`        | Width of the file, in pixels. The height follows the shape of the viewport   | `800`                                      | `1200`                 |
+| `scroll`       | Scroll the page. Set to `false` to record its animations in place            | `true`                                     | `false`                |
+| `scroll_speed` | Scroll speed, in pixels per second. Starts and stops smoothly                | `250`                                      | `500`                  |
+| `duration`     | Length of the animation, in seconds. When scrolling, replaces `scroll_speed` | from `scroll_speed`, or the `script`, or 5 | `8`                    |
+| `fps`          | Frames per second, up to 30                                                  | `10`                                       | `20`                   |
+| `start`        | Vertical position where the capture starts, in pixels                        | `0`                                        | `600`                  |
+| `stop`         | Vertical position where the scroll stops, in pixels                          | bottom of the page                         | `2000`                 |
+| `delay`        | Extra time to wait once the page is loaded, in seconds                       | `0`                                        | `2`                    |
+| `hide`         | CSS selectors of elements to hide, one per line                              |                                            | `.cookie-banner`       |
+| `script`       | JavaScript to run in the page, see [below](#show-your-website-in-action)     |                                            | `await click('#menu')` |
+| `color_scheme` | Theme requested from the page, light or dark                                 | `light`                                    | `dark`                 |
+| `quality`      | WebP quality, from 1 to 100 (lossless). GIF files ignore it                  | `80`                                       | `100`                  |
+| `branch`       | Branch to publish the file to, separate from your code                       | not published                              | `website-to-gif`       |
+| `token`        | Token used to publish the file                                               | the token of the job                       |                        |
 
-The `path` output holds the path of the created file.
+## Outputs
+
+| Name   | Description                                             |
+| ------ | ------------------------------------------------------- |
+| `path` | Path of the created file, relative to the repository    |
+| `url`  | URL of the published file, if `branch` is set           |
 
 ## Examples
 
@@ -89,14 +111,33 @@ with:
 
 ![An animated web page, recorded without scrolling](docs/images/animation.gif)
 
+### Show your website in action
+
+```yaml
+with:
+  url: https://example.com
+  scroll: false
+  script: |
+    await wait(1)
+    await click("#search")
+    await type("#search input", "hello")
+    await wait(2)
+```
+
+The script is recorded until it ends, plus one second. When scrolling, it runs before the capture instead, for example to sign in or open a menu. It can use the whole JavaScript of the page, and three helpers:
+
+- `wait(seconds)`
+- `click(selector)` waits for the element to exist, then clicks on it
+- `type(selector, text)` types some text in a field, like a person would
+
 ### Follow the theme of the reader
 
 Capture the page twice, with `color_scheme: light` and `color_scheme: dark`, then let GitHub pick the right one:
 
 ```html
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.gif">
-  <img src="docs/demo-light.gif" alt="Demo">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/OWNER/REPOSITORY/raw/website-to-gif/dark.gif">
+  <img src="https://github.com/OWNER/REPOSITORY/raw/website-to-gif/light.gif" alt="Demo">
 </picture>
 ```
 
@@ -131,7 +172,7 @@ with:
 | ----------------------------------------- | ------------------------------------------------------------ |
 | `save_path`, `file_name`, `file_format`   | `output: docs/demo.gif`                                      |
 | `window_width`, `window_height`           | `viewport: 1920x1080`, now `1280x720` by default             |
-| `final_width`, `final_height`             | `width`, the height is computed                              |
+| `final_width`, `final_height`             | `width`, now `800` by default, the height is computed                     |
 | `scroll_step`, `time_per_frame`           | `scroll_speed`, `fps`                                        |
 | `start_y`, `stop_y`                       | `start`, `stop`                                              |
 | `start_delay` in milliseconds             | `delay` in seconds                                           |

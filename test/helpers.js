@@ -52,7 +52,7 @@ export function environment(inputs) {
   for (const line of readFileSync(new URL("../action.yml", import.meta.url), "utf8").split("\noutputs:")[0].split("\n")) {
     name = /^ {2}(\w+):$/.exec(line)?.[1] ?? name;
     const value = /^ {4}default: "(.*)"$/.exec(line)?.[1];
-    if (value !== undefined) env[`INPUT_${name.toUpperCase()}`] = value;
+    if (value !== undefined && !value.startsWith("${{")) env[`INPUT_${name.toUpperCase()}`] = value;
   }
   for (const [key, value] of Object.entries(inputs)) env[`INPUT_${key.toUpperCase()}`] = String(value);
   return env;

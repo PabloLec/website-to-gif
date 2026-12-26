@@ -20,7 +20,7 @@ inputs:
   width:
     description: Width of the file, in pixels. The height follows the shape of the viewport
     required: false
-    default: "640"
+    default: "800"
   scroll:
     description: Scroll the page. Set to false to record its animations in place
     required: false
@@ -53,6 +53,10 @@ inputs:
     description: CSS selectors of elements to hide, one per line
     required: false
     default: ""
+  script:
+    description: JavaScript to run in the page, before scrolling or during the recording without scroll
+    required: false
+    default: ""
   color_scheme:
     description: Theme requested from the page, light or dark
     required: false
@@ -61,10 +65,20 @@ inputs:
     description: WebP quality, from 1 to 100 (lossless). GIF files ignore it
     required: false
     default: "80"
+  branch:
+    description: Branch to publish the file to, separate from your code. Nothing is published by default
+    required: false
+    default: ""
+  token:
+    description: Token used to publish the file
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   path:
     description: Path of the created file, relative to the repository
+  url:
+    description: URL of the published file, if branch is set
 
 runs:
   using: node24

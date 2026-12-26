@@ -1,16 +1,23 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { installClock } from "./clock.js";
+import { runScript } from "./script.js";
+
 const LOAD_TIMEOUT = 30_000;
 const IDLE_TIMEOUT = 5_000;
-/** How long the first and last frames of a scroll stay visible, in milliseconds. */
-export const PAUSE = 1000;
+/** Seconds spent still before and after scrolling. */
+const PAUSE = 1;
+/** Seconds needed to reach full speed, and to stop. */
+const RAMP = 0.6;
 const DEFAULT_STILL_DURATION = 5;
+const MAX_SCRIPT_DURATION = 60;
 
 /** Load the page and wait until it is ready to be captured. */
-export async function openPage(browser, { url, viewport, colorScheme, delay, hide, scroll, start }) {
+export async function openPage(browser, { url, viewport, colorScheme, delay, hide, scroll, script, start }) {
   await Promise.all([
     browser.send("Page.enable"),
     browser.send("Network.enable"),
+    browser.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${installClock})()` }),
     browser.send("Page.setLifecycleEventsEnabled", { enabled: true }),
     browser.send("Emulation.setDeviceMetricsOverride", { ...viewport, deviceScaleFactor: 1, mobile: false }),
     browser.send("Emulation.setEmulatedMedia", {
@@ -57,6 +64,15 @@ export async function openPage(browser, { url, viewport, colorScheme, delay, hid
 
   if (hide.length > 0) await browser.evaluate(hideElements, hide);
   await waitFor("networkIdle", IDLE_TIMEOUT);
+  // Without scroll, the script is part of the recording.
+  if (scroll && script) {
+    await runScript(browser, script);
+    // The script may have opened another page.
+    await sleep(500);
+    await waitFor("load", LOAD_TIMEOUT);
+    await waitFor("networkIdle", IDLE_TIMEOUT);
+    if (hide.length > 0) await browser.evaluate(hideElements, hide);
+  }
   if (scroll) await browser.evaluate(loadLazyContent);
   await browser.evaluate(scrollPage, start);
   await browser.evaluate(waitForAssets, scroll, IDLE_TIMEOUT);
@@ -107,12 +123,22 @@ async function scrollPage(y) {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
-/** Scroll position of each frame, from start to stop, both included. */
+/** Scroll position of each frame, from start to stop, with a smooth departure and arrival. */
 export function scrollPositions({ start, stop, fps, scrollSpeed, duration }) {
   const distance = stop - start;
-  const seconds = duration ?? distance / scrollSpeed;
-  const steps = distance === 0 ? 0 : Math.max(1, Math.round(seconds * fps));
-  return Array.from({ length: steps + 1 }, (_, index) => Math.round(start + (distance * index) / (steps || 1)));
+  if (distance === 0) return [start];
+  const cruise = duration ?? distance / scrollSpeed;
+  const ramp = duration ? Math.min(RAMP, duration / 3) : Math.min(RAMP, cruise);
+  const seconds = duration ?? cruise + ramp;
+
+  const speed = distance / (seconds - ramp);
+  const positionAt = (time) => {
+    if (time < ramp) return (speed * time ** 2) / (2 * ramp);
+    if (time > seconds - ramp) return distance - (speed * (seconds - time) ** 2) / (2 * ramp);
+    return speed * (time - ramp / 2);
+  };
+  const steps = Math.max(1, Math.round(seconds * fps));
+  return Array.from({ length: steps + 1 }, (_, index) => Math.round(start + positionAt((seconds * index) / steps)));
 }
 
 /** Capture the page as a list of PNG images with their display time in milliseconds. */
@@ -130,20 +156,24 @@ export async function capture(browser, inputs) {
 }
 
 async function captureScroll(browser, inputs) {
+  const positions = scrollPositions(inputs);
+  const pause = Math.round(PAUSE * inputs.fps);
+  const steps = [...Array(pause).fill(positions[0]), ...positions, ...Array(pause).fill(positions.at(-1))];
+  const elapsed = 1000 / inputs.fps;
+  const clock = 'window[Symbol.for("website-to-gif")]';
+
+  await browser.run(`${clock}.freeze()`);
   const frames = [];
-  for (const y of scrollPositions(inputs)) {
-    await browser.evaluate(scrollPage, y);
+  for (const y of steps) {
+    await browser.run(`${clock}.advance(${elapsed}, ${y})`);
     const { data } = await browser.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true });
-    frames.push({ image: Buffer.from(data, "base64"), duration: 1000 / inputs.fps });
+    frames.push({ image: Buffer.from(data, "base64"), duration: elapsed });
   }
-  frames[0].duration = PAUSE;
-  frames.at(-1).duration = PAUSE;
   return frames;
 }
 
 /** Record what Chrome displays: unlike screenshots, it keeps up with animations. */
-async function captureStill(browser, { fps, duration, width, viewport }) {
-  const seconds = duration ?? DEFAULT_STILL_DURATION;
+async function captureStill(browser, { fps, duration, width, viewport, script }) {
   const recorded = [];
   let notify;
   const firstFrame = new Promise((resolve) => (notify = resolve));
@@ -159,10 +189,33 @@ async function captureStill(browser, { fps, duration, width, viewport }) {
     maxHeight: Math.round((width * viewport.height) / viewport.width),
   });
   await firstFrame;
-  await sleep(seconds * 1000);
+  const seconds = await waitForEnd(browser, { duration, script });
   await browser.send("Page.stopScreencast");
   stopListening();
   return resample(recorded, { fps, seconds });
+}
+
+/** Wait for the requested duration, or for the end of the script. Returns the elapsed seconds. */
+async function waitForEnd(browser, { duration, script }) {
+  if (!script) {
+    await sleep((duration ?? DEFAULT_STILL_DURATION) * 1000);
+    return duration ?? DEFAULT_STILL_DURATION;
+  }
+  const begin = performance.now();
+  const running = runScript(browser, script);
+  if (duration) {
+    // The recording may end before the script does.
+    await Promise.race([running.then(() => sleep(duration * 1000)), sleep(duration * 1000)]);
+    running.catch(() => {});
+    return duration;
+  }
+  const tooLong = sleep(MAX_SCRIPT_DURATION * 1000, "timeout", { ref: false });
+  if ((await Promise.race([running, tooLong])) === "timeout") {
+    running.catch(() => {});
+    throw new Error(`The script did not end after ${MAX_SCRIPT_DURATION} s. Set "duration" to stop recording earlier`);
+  }
+  await sleep(PAUSE * 1000);
+  return (performance.now() - begin) / 1000;
 }
 
 /** Pick the image displayed at each frame of the animation. Chrome only sends images when something changes. */

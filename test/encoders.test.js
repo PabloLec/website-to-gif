@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import { Browser } from "../src/browser.js";
 import { resample, scrollPositions } from "../src/capture.js";
 import { encodeGif } from "../src/gif.js";
+import { Palette } from "../src/palette.js";
 import { encodeWebp } from "../src/webp.js";
 import { decode, encodePng } from "./helpers.js";
 
@@ -56,12 +57,32 @@ for (const [type, encode] of [
   });
 }
 
-test("scroll positions include both ends", () => {
-  const inputs = { start: 100, stop: 600, fps: 10, scrollSpeed: 1000, duration: null };
-  assert.deepEqual(scrollPositions(inputs), [100, 200, 300, 400, 500, 600]);
+test("gradients are mixed from the closest colors, flat colors are left alone", () => {
+  const palette = new Palette();
+  palette.colors = [[0, 0, 0], [20, 20, 20], [200, 0, 0]];
+  const share = (color) => {
+    const indexes = palette.map(Uint8Array.from(Array(64).fill(color).flat()), 8);
+    return [0, 1, 2].map((index) => indexes.filter((value) => value === index).length / 64);
+  };
+  assert.deepEqual(share([0, 0, 0]), [1, 0, 0]);
+  assert.deepEqual(share([200, 0, 0]), [0, 0, 1]);
+  assert.deepEqual(share([5, 5, 5]), [0.75, 0.25, 0]);
+  assert.deepEqual(share([15, 15, 15]), [0.25, 0.75, 0]);
+});
+
+test("scrolling starts and stops smoothly, at the requested speed", () => {
+  const inputs = { start: 100, stop: 2100, fps: 10, scrollSpeed: 500, duration: null };
+  const positions = scrollPositions(inputs);
+  const speeds = positions.slice(1).map((position, index) => position - positions[index]);
+  assert.equal(positions[0], 100);
+  assert.equal(positions.at(-1), 2100);
+  assert.ok(Math.abs(speeds[20] - 50) <= 1);
+  assert.ok(speeds[0] < 10 && speeds.at(-1) < 10);
+  assert.ok(speeds.every((speed) => speed >= 0 && speed <= 51));
+
   assert.equal(scrollPositions({ ...inputs, duration: 3 }).length, 31);
   assert.deepEqual(scrollPositions({ ...inputs, stop: 100 }), [100]);
-  assert.deepEqual(scrollPositions({ ...inputs, stop: 101 }), [100, 101]);
+  assert.deepEqual(scrollPositions({ ...inputs, stop: 101 }).at(-1), 101);
 });
 
 test("recorded images are spread at a constant rate", () => {

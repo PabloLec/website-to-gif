@@ -17,10 +17,16 @@ export function encodeGif(frames) {
   let size;
   let previous;
   let time = 0;
+  let lastImage;
   for (const { image, duration } of frames) {
+    if (lastImage?.equals(image)) {
+      time += duration;
+      continue;
+    }
+    lastImage = image;
     const { width, height, pixels } = decodePng(image);
     size = { width, height };
-    const current = palette.map(pixels);
+    const current = palette.map(pixels, width);
     const area = changedArea(previous, current, { width, height });
     if (area) images.push({ ...area, start: time, data: compress(crop(current, previous, area, width)) });
     previous = current;

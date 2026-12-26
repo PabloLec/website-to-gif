@@ -22,19 +22,8 @@ export function decodePng(file) {
   const stride = width * channels;
   const rows = new Uint8Array(stride * height);
   for (let y = 0; y < height; y++) {
-    const filter = data[y * (stride + 1)];
     const source = y * (stride + 1) + 1;
-    const target = y * stride;
-    for (let x = 0; x < stride; x++) {
-      const left = x >= channels ? rows[target + x - channels] : 0;
-      const up = y > 0 ? rows[target + x - stride] : 0;
-      let predicted = 0;
-      if (filter === 1) predicted = left;
-      else if (filter === 2) predicted = up;
-      else if (filter === 3) predicted = (left + up) >> 1;
-      else if (filter === 4) predicted = paeth(left, up, x >= channels && y > 0 ? rows[target + x - stride - channels] : 0);
-      rows[target + x] = data[source + x] + predicted;
-    }
+    unfilter(data[source - 1], data.subarray(source, source + stride), rows, y * stride, stride, channels);
   }
   if (channels === 3) return { width, height, pixels: rows };
 
@@ -45,6 +34,26 @@ export function decodePng(file) {
     pixels[to + 2] = rows[from + 2];
   }
   return { width, height, pixels };
+}
+
+/** Rebuild a row from its difference with the pixels on its left and above. */
+function unfilter(filter, row, rows, target, stride, channels) {
+  const above = target - stride; // Negative on the first row, where missing pixels count as 0.
+  if (filter === 0 || (filter === 2 && above < 0)) {
+    rows.set(row, target);
+  } else if (filter === 1) {
+    for (let x = 0; x < channels; x++) rows[target + x] = row[x];
+    for (let x = channels; x < stride; x++) rows[target + x] = row[x] + rows[target + x - channels];
+  } else if (filter === 2) {
+    for (let x = 0; x < stride; x++) rows[target + x] = row[x] + rows[above + x];
+  } else {
+    for (let x = 0; x < stride; x++) {
+      const left = x >= channels ? rows[target + x - channels] : 0;
+      const up = above >= 0 ? rows[above + x] : 0;
+      const corner = x >= channels && above >= 0 ? rows[above + x - channels] : 0;
+      rows[target + x] = row[x] + (filter === 3 ? (left + up) >> 1 : paeth(left, up, corner));
+    }
+  }
 }
 
 function paeth(left, up, corner) {

@@ -55,10 +55,16 @@ export function readInputs(env = process.env) {
     delay: number("delay", { min: 0, max: 300 }),
     hide: read("hide").split("\n").map((selector) => selector.trim()).filter(Boolean),
     colorScheme: choice("color_scheme", ["light", "dark"]),
+    script: read("script") || null,
+    branch: read("branch") || null,
+    token: read("token"),
     quality: number("quality", { min: 1, max: 100, integer: true }),
   };
   if (inputs.stop !== null && inputs.stop < inputs.start) {
     throw new Error(`"stop" (${inputs.stop}) must not be lower than "start" (${inputs.start})`);
+  }
+  if (inputs.branch && !/^[\w.][\w./-]*$/.test(inputs.branch)) {
+    throw new Error(`"branch" is not a valid branch name, got "${inputs.branch}"`);
   }
   return inputs;
 }

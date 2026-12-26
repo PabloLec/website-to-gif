@@ -20,7 +20,11 @@ _SCROLL_STEP = os.getenv("INPUT_SCROLL_STEP")
 _TIME_PER_FRAME = os.getenv("INPUT_TIME_PER_FRAME")
 _RESIZING_FILTER = os.getenv("INPUT_RESIZING_FILTER").upper().strip()
 _START_DELAY = int(os.getenv("INPUT_START_DELAY"))
-_NO_SCROLL = bool(os.getenv("INPUT_NO_SCROLL"))
+# "no_scoll" is the former, misspelled name of this input.
+_NO_SCROLL = "true" in (
+    os.getenv("INPUT_NO_SCROLL", "").lower().strip(),
+    os.getenv("INPUT_NO_SCOLL", "").lower().strip(),
+)
 _TIME_BETWEEN_FRAMES = int(os.getenv("INPUT_TIME_BETWEEN_FRAMES"))
 _NUMBER_OF_FRAMES = int(os.getenv("INPUT_NUMBER_OF_FRAMES"))
 
@@ -39,7 +43,7 @@ def start_driver():
     _DRIVER = webdriver.Firefox(
         options=options,
         service=Service(
-            executable_path="/app/geckodriver", log_path="/app/geckodriver.log"
+            executable_path="/app/geckodriver", log_output="/app/geckodriver.log"
         ),
     )
     _DRIVER.get(_URL)
@@ -84,7 +88,7 @@ def validate_stop_y():
         _STOP_Y = int(page_height)
         print(f" - STOP Y not defined, _STOP_Y set to {_STOP_Y}")
     elif _STOP_Y > int(page_height):
-        _STOP_Y = page_height
+        _STOP_Y = int(page_height)
         print(f" - STOP Y greater than page height, _STOP_Y set to {_STOP_Y}")
 
 
@@ -123,17 +127,18 @@ def scroll_page():
 
 
 def capture_page():
-    """Capture page without scrolling.
+    """Capture page at START_Y, without scrolling.
 
     Returns:
         list: List of taken screenshots local files.
     """
+    _DRIVER.execute_script(f"window.scrollTo(0, {_START_Y})")
     screenshot_list = [take_screenshot(num=0)]
 
-    for _ in range(_NUMBER_OF_FRAMES):
+    while len(screenshot_list) < _NUMBER_OF_FRAMES:
+        sleep(_TIME_BETWEEN_FRAMES / 1000)
         screenshot = take_screenshot(num=len(screenshot_list))
         screenshot_list.append(screenshot)
-        sleep(_TIME_BETWEEN_FRAMES / 1000)
     print(f" - {len(screenshot_list)} screenshots taken")
 
     return screenshot_list

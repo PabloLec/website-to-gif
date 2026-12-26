@@ -1,116 +1,146 @@
-# website-to-gif [![GitHub release (latest by date)](https://img.shields.io/github/v/release/pablolec/website-to-gif)](https://github.com/PabloLec/website-to-gif/releases/) [![GitHub](https://img.shields.io/github/license/pablolec/website-to-gif)](https://github.com/PabloLec/website-to-gif/blob/main/LICENSE)
-
+# website-to-gif [![GitHub release](https://img.shields.io/github/v/release/pablolec/website-to-gif)](https://github.com/PabloLec/website-to-gif/releases/) [![License](https://img.shields.io/github/license/pablolec/website-to-gif)](LICENSE)
 
 <p align="center">
-    <img src="docs/images/ss_15_tps_80.gif">
+  <img src="docs/images/scroll.gif" alt="A web page scrolling from top to bottom">
 </p>
 <p align="center">
-    <b>This GitHub Action automatically creates an animated GIF or WebP from a given web page to display on your project README (or anywhere else).</b>
+  <b>A GitHub Action that turns a web page into an animated GIF or WebP, to keep an up-to-date preview of your website in your README.</b>
 </p>
+
+- **Fast:** nothing to install, it uses the Chrome of the GitHub runner.
+- **Clean:** waits for fonts and images, hides cookie banners, and fails rather than capturing an error page.
+- **Light:** only stores what changes between two frames.
 
 ## Usage
 
-
-In your GitHub repo, create a workflow file such as `.github/workflows/gif.yml`. Change the `url` and add any other [input](#inputs) you need.
+Create `.github/workflows/demo.yml` in your repository, with the `url` of your website:
 
 ```yaml
-name: Generate demo file
+name: Update demo
 
 on:
-  push:
-    branches: [ main ]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 1 * *" # Every month
 
 jobs:
-  generate-gif:
+  demo:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - name: Website to file
-        id: capture
-        uses: PabloLec/website-to-gif@3.0.0
+
+      - uses: PabloLec/website-to-gif@3.0.0
         with:
-          url: "https://docs.github.com/en/get-started"
-      - name: Commit file to GH repo
-        env:
-          FILE: ${{ steps.capture.outputs.path }}
+          url: https://example.com
+          output: docs/demo.gif
+
+      - name: Commit the file if it changed
         run: |
-          git config user.name "PabloLec/website-to-gif"
-          git config user.email "action@github.com"
-          git add "$FILE"
-          git diff --cached --quiet || git commit -m 'Update demo file'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/demo.gif
+          git diff --cached --quiet || git commit -m "Update demo"
           git push
 ```
 
-See [official GitHub doc](https://docs.github.com/en/actions/reference/workflow-syntax-for-github-actions) to further customize your workflow.
+Then show it in your README:
 
-### Requirements
+```markdown
+![Demo](docs/demo.gif)
+```
 
-The action runs directly on the runner, without Docker. It needs Python 3.10+ (with `venv`) and Google Chrome, both preinstalled on GitHub-hosted Ubuntu runners.
+> [!TIP]
+> Git keeps every version of the file forever. Prefer a schedule or a release to a run on each push, or your repository will grow quickly.
 
 ## Inputs
 
-| Name                  | Description                                                                              | Default           | Example                          |
-| --------------------- | ---------------------------------------------------------------------------------------- | ----------------- | -------------------------------- |
-| `url`                 | **Required.** Web page URL to be captured                                                |                   | `url: "https://docs.github.com"` |
-| `save_path`           | Folder to save the file in, relative to the workspace. Created if missing                | repo root         | `save_path: "docs/images"`       |
-| `file_format`         | GIF or WebP                                                                              | GIF               | `file_format: "WebP"`            |
-| `file_name`           | File name, without extension or path                                                     | demo              | `file_name: "ss_25_tps_100"`     |
-| `window_width`        | Browser viewport width, in pixels                                                        | 1920              | `window_width: 1366`             |
-| `window_height`       | Browser viewport height, in pixels                                                       | 1080              | `window_height: 768`             |
-| `start_y`             | Position where the capture starts, in pixels                                             | 0                 | `start_y: 1024`                  |
-| `stop_y`              | Position where the capture stops, in pixels. 0 for the bottom of the page                | bottom of page    | `stop_y: 800`                    |
-| `final_width`         | Width of the generated file, in pixels                                                   | 640               | `final_width: 1024`              |
-| `final_height`        | Height of the generated file, in pixels. Keeps the viewport aspect ratio by default      | from aspect ratio | `final_height: 576`              |
-| `scroll_step`         | Number of pixels scrolled between two frames                                             | 25                | `scroll_step: 50`                |
-| `time_per_frame`      | Display time of each frame, in milliseconds                                              | 100               | `time_per_frame: 200`            |
-| `start_delay`         | Extra time to wait before the capture once the page is loaded, in milliseconds           | 0                 | `start_delay: 100`               |
-| `no_scroll`           | Capture the page at start_y without scrolling                                            | false             | `no_scroll: true`                |
-| `time_between_frames` | Time between two captures if no_scroll is true, in milliseconds                          | 100               | `time_between_frames: 200`       |
-| `number_of_frames`    | Number of frames to capture if no_scroll is true                                         | 20                | `number_of_frames: 50`           |
-| `resizing_filter`     | Pillow filter used to resize frames: NEAREST, BOX, BILINEAR, HAMMING, BICUBIC or LANCZOS | LANCZOS           | `resizing_filter: "BICUBIC"`     |
+| Name           | Description                                                                  | Default                                  | Example               |
+| -------------- | ---------------------------------------------------------------------------- | ---------------------------------------- | --------------------- |
+| `url`          | **Required.** URL of the page to capture                                     |                                          | `https://example.com` |
+| `output`       | File to create in the repository, .gif or .webp. Missing folders are created | `demo.gif`                               | `docs/demo.webp`      |
+| `viewport`     | Size of the browser window, in pixels                                        | `1280x720`                               | `390x844`             |
+| `width`        | Width of the file, in pixels. The height follows the shape of the viewport   | `640`                                    | `800`                 |
+| `scroll`       | Scroll the page. Set to `false` to record its animations in place            | `true`                                   | `false`               |
+| `scroll_speed` | Scroll speed, in pixels per second                                           | `250`                                    | `500`                 |
+| `duration`     | Length of the animation, in seconds. When scrolling, replaces `scroll_speed` | from `scroll_speed`, or 5 without scroll | `8`                   |
+| `fps`          | Frames per second, up to 30                                                  | `10`                                     | `20`                  |
+| `start`        | Vertical position where the capture starts, in pixels                        | `0`                                      | `600`                 |
+| `stop`         | Vertical position where the scroll stops, in pixels                          | bottom of the page                       | `2000`                |
+| `delay`        | Extra time to wait once the page is loaded, in seconds                       | `0`                                      | `2`                   |
+| `hide`         | CSS selectors of elements to hide, one per line                              |                                          | `.cookie-banner`      |
+| `color_scheme` | Theme requested from the page, light or dark                                 | `light`                                  | `dark`                |
+| `quality`      | WebP quality, from 1 to 100 (lossless). GIF files ignore it                  | `80`                                     | `100`                 |
 
-## Outputs
-
-| Name   | Description                                          |
-| ------ | ---------------------------------------------------- |
-| `path` | Path of the generated file, relative to the workspace |
+The `path` output holds the path of the created file.
 
 ## Examples
 
-Increase or decrease `scroll_step` and `time_per_frame` to modify file rendering and filesize.
+### Record animations without scrolling
 
-#### `scroll_step: 15` `time_per_frame: 80`
-![](/docs/images/ss_15_tps_80.gif)
-#### `scroll_step: 25` `time_per_frame: 100`
-![](/docs/images/ss_25_tps_100.gif)
-#### `scroll_step: 50` `time_per_frame: 50`
-![](/docs/images/ss_50_tps_50.gif)
-#### `scroll_step: 50` `time_per_frame: 100`
-![](/docs/images/ss_50_tps_100.gif)
-#### `scroll_step: 50` `time_per_frame: 200`
-![](/docs/images/ss_50_tps_200.gif)
+```yaml
+with:
+  url: https://github.com/features/copilot
+  scroll: false
+  start: 1500
+  duration: 4
+```
 
-You can also capture pages without scrolling
+![An animated web page, recorded without scrolling](docs/images/animation.gif)
 
-#### `no_scroll: true` `time_per_frame: 100` `time_between_frames: 100` `number_of_frames: 50`
-![](/docs/images/animated_no_scroll.gif)
+### Follow the theme of the reader
 
-## WebP
+Capture the page twice, with `color_scheme: light` and `color_scheme: dark`, then let GitHub pick the right one:
 
-WebP files are lossless, so colors are better than with GIF, but they take longer to generate.
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.gif">
+  <img src="docs/demo-light.gif" alt="Demo">
+</picture>
+```
+
+### Hide a cookie banner
+
+```yaml
+with:
+  url: https://example.com
+  hide: |
+    #cookie-banner
+    .newsletter-popup
+```
+
+### Capture a website built in the same job
+
+```yaml
+- run: npx serve dist --listen 3000 &
+- uses: PabloLec/website-to-gif@3.0.0
+  with:
+    url: http://localhost:3000
+```
+
+## Tips
+
+- **File too large?** Use WebP, or lower `width`, `fps` or `duration`.
+- **Page too long?** Set `stop`, or a `duration` to scroll faster.
+- **Not on `ubuntu-latest`?** The runner needs Chrome or Chromium, in its `PATH` or in the `CHROME_PATH` variable.
 
 ## Migrating from v2
 
-- The action no longer uses Docker: a job running in a container needs Python and Chrome in its image.
-- Pages are rendered with Chrome instead of Firefox.
-- `no_scoll` is now spelled `no_scroll`, and works.
-- Scrolling stops as soon as the bottom of the page is visible. The last frame is then shown for one second.
-- `final_height` follows the viewport aspect ratio unless you set it.
-- `save_path` is created if it does not exist.
+| v2                                        | v3                                                           |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `save_path`, `file_name`, `file_format`   | `output: docs/demo.gif`                                      |
+| `window_width`, `window_height`           | `viewport: 1920x1080`, now `1280x720` by default             |
+| `final_width`, `final_height`             | `width`, the height is computed                              |
+| `scroll_step`, `time_per_frame`           | `scroll_speed`, `fps`                                        |
+| `start_y`, `stop_y`                       | `start`, `stop`                                              |
+| `start_delay` in milliseconds             | `delay` in seconds                                           |
+| `no_scoll`, which had no effect           | `scroll: false`                                              |
+| `number_of_frames`, `time_between_frames` | `duration`, `fps`                                            |
+| `resizing_filter`                         | Removed, the page is rendered directly at the requested size |
+
+Pages are now rendered with Chrome instead of Firefox, and the action no longer uses Docker.
 
 ## Contributing
 
-Feel free to contribute!
-To suggest a new feature, report a bug or offer your help, simply open a new [issue](https://github.com/PabloLec/website-to-gif/issues).
+Feel free to open an [issue](https://github.com/PabloLec/website-to-gif/issues) or a pull request. The action has no dependencies: with Node.js 24 and Chrome installed, `npm test` is all you need.

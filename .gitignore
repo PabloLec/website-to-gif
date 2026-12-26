@@ -1,5 +1,3 @@
 .idea/
 .vscode/
-.venv/
-__pycache__/
-/tests/output/
+node_modules/

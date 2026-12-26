@@ -14,54 +14,36 @@ concurrency:
 
 jobs:
   test:
-    name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: scroll-gif
-            file_format: GIF
-            no_scroll: false
-            frames: 6
-          - name: scroll-webp
-            file_format: WebP
-            no_scroll: false
-            frames: 6
-          - name: no-scroll-gif
-            file_format: GIF
-            no_scroll: true
-            frames: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Capture the test page
-        id: capture
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Run tests
+        run: npm test
+
+      # Checks action.yml itself: input names, default values and output.
+      - name: Run the action
+        id: demo
         uses: $/
         with:
-          url: "file://${{ github.workspace }}/tests/page.html"
-          save_path: "/tests/output"
-          file_name: output
-          file_format: ${{ matrix.file_format }}
-          window_width: 1280
-          window_height: 720
-          scroll_step: 100
-          stop_y: 500
-          no_scroll: ${{ matrix.no_scroll }}
-          number_of_frames: 10
+          url: file://${{ github.workspace }}/test/page.html
+          output: new-folder/demo.gif
 
-      - name: Check the generated file
+      - name: Check the created file
+        run: test -s "$FILE"
         env:
-          FILE: ${{ steps.capture.outputs.path }}
-          FILE_FORMAT: ${{ matrix.file_format }}
-          FRAMES: ${{ matrix.frames }}
-        # Pillow comes from the virtual environment created by the action.
-        run: '"$RUNNER_TEMP/website-to-gif/bin/python" tests/check_output.py "$FILE" "$FILE_FORMAT" "$FRAMES"'
+          FILE: ${{ steps.demo.outputs.path }}
 
   # Runs without checking out or executing any PR code; the token is only used to call the GitHub API.
   automerge-dependabot:

@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ python, actions ]
+        language: [ javascript-typescript, actions ]
 
     steps:
       - name: Checkout

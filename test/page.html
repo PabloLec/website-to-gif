@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Test page</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; height: 1720px; background: rgb(255, 255, 255); }
+      @media (prefers-color-scheme: dark) { body { background: rgb(0, 0, 0); } }
+      div { position: absolute; left: 0; width: 100px; height: 100px; }
+      #top { top: 0; background: rgb(255, 0, 0); }
+      #bottom { top: 1620px; background: rgb(0, 0, 255); }
+      #banner { position: fixed; left: auto; right: 0; top: 0; background: rgb(0, 255, 0); }
+      #moving { left: 600px; top: 300px; background: rgb(255, 0, 255); animation: move 1s linear infinite; }
+      /* Makes every scroll position look different. */
+      #ruler { left: 120px; top: 0; width: 20px; height: 1720px; background: linear-gradient(black, white); }
+      @keyframes move { to { transform: translateX(400px); } }
+    </style>
+  </head>
+  <body>
+    <div id="top"></div>
+    <div id="bottom"></div>
+    <div id="banner"></div>
+    <div id="moving"></div>
+    <div id="ruler"></div>
+    <script>alert("Dialogs must not block the capture");</script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "website-to-gif",
+  "version": "3.0.0",
+  "private": true,
+  "description": "GitHub Action to turn your website into a GIF",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

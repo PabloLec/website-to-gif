@@ -1,5 +1,5 @@
 name: Auto Website to GIF or WebP
-description: "Upgrade your README with a fresh file of a web page."
+description: Turn a web page into an animated GIF or WebP for your README
 author: Pablo Lecolinet
 branding:
   color: green
@@ -7,100 +7,65 @@ branding:
 
 inputs:
   url:
-    description: "Web page URL to be captured"
+    description: URL of the page to capture
     required: true
-  save_path:
-    description: "Folder to save the file in, relative to the workspace. Created if missing"
+  output:
+    description: File to create in the repository, .gif or .webp. Missing folders are created
     required: false
-    default: "/"
-  file_format:
-    description: "GIF or WebP"
+    default: "demo.gif"
+  viewport:
+    description: Size of the browser window, in pixels
     required: false
-    default: "GIF"
-  file_name:
-    description: "File name, without extension or path"
-    required: false
-    default: "demo"
-  window_width:
-    description: "Browser viewport width, in pixels"
-    required: false
-    default: "1920"
-  window_height:
-    description: "Browser viewport height, in pixels"
-    required: false
-    default: "1080"
-  start_y:
-    description: "Position where the capture starts, in pixels"
-    required: false
-    default: "0"
-  stop_y:
-    description: "Position where the capture stops, in pixels. 0 for the bottom of the page"
-    required: false
-    default: "0"
-  final_width:
-    description: "Width of the generated file, in pixels"
+    default: "1280x720"
+  width:
+    description: Width of the file, in pixels. The height follows the shape of the viewport
     required: false
     default: "640"
-  final_height:
-    description: "Height of the generated file, in pixels. Keeps the viewport aspect ratio by default"
+  scroll:
+    description: Scroll the page. Set to false to record its animations in place
+    required: false
+    default: "true"
+  scroll_speed:
+    description: Scroll speed, in pixels per second
+    required: false
+    default: "250"
+  duration:
+    description: Length of the animation, in seconds. When scrolling, replaces scroll_speed
     required: false
     default: ""
-  scroll_step:
-    description: "Number of pixels scrolled between two frames"
+  fps:
+    description: Frames per second, up to 30
     required: false
-    default: "25"
-  time_per_frame:
-    description: "Display time of each frame, in milliseconds"
-    required: false
-    default: "100"
-  start_delay:
-    description: "Extra time to wait before the capture once the page is loaded, in milliseconds"
+    default: "10"
+  start:
+    description: Vertical position where the capture starts, in pixels
     required: false
     default: "0"
-  no_scroll:
-    description: "Capture the page at start_y without scrolling"
+  stop:
+    description: Vertical position where the scroll stops, in pixels
     required: false
-    default: "false"
-  time_between_frames:
-    description: "Time between two captures if no_scroll is true, in milliseconds"
+    default: ""
+  delay:
+    description: Extra time to wait once the page is loaded, in seconds
     required: false
-    default: "100"
-  number_of_frames:
-    description: "Number of frames to capture if no_scroll is true"
+    default: "0"
+  hide:
+    description: CSS selectors of elements to hide, one per line
     required: false
-    default: "20"
-  resizing_filter:
-    description: "Pillow filter used to resize frames: NEAREST, BOX, BILINEAR, HAMMING, BICUBIC or LANCZOS"
+    default: ""
+  color_scheme:
+    description: Theme requested from the page, light or dark
     required: false
-    default: "LANCZOS"
+    default: "light"
+  quality:
+    description: WebP quality, from 1 to 100 (lossless). GIF files ignore it
+    required: false
+    default: "80"
 
 outputs:
   path:
-    description: "Path of the generated file, relative to the workspace"
-    value: ${{ steps.capture.outputs.path }}
+    description: Path of the created file, relative to the repository
 
 runs:
-  using: "composite"
-  steps:
-    - id: capture
-      shell: bash
-      run: '"${GITHUB_ACTION_PATH}/scripts/run.sh"'
-      env:
-        SE_AVOID_STATS: "true"
-        INPUT_URL: ${{ inputs.url }}
-        INPUT_SAVE_PATH: ${{ inputs.save_path }}
-        INPUT_FILE_FORMAT: ${{ inputs.file_format }}
-        INPUT_FILE_NAME: ${{ inputs.file_name }}
-        INPUT_WINDOW_WIDTH: ${{ inputs.window_width }}
-        INPUT_WINDOW_HEIGHT: ${{ inputs.window_height }}
-        INPUT_START_Y: ${{ inputs.start_y }}
-        INPUT_STOP_Y: ${{ inputs.stop_y }}
-        INPUT_FINAL_WIDTH: ${{ inputs.final_width }}
-        INPUT_FINAL_HEIGHT: ${{ inputs.final_height }}
-        INPUT_SCROLL_STEP: ${{ inputs.scroll_step }}
-        INPUT_TIME_PER_FRAME: ${{ inputs.time_per_frame }}
-        INPUT_START_DELAY: ${{ inputs.start_delay }}
-        INPUT_NO_SCROLL: ${{ inputs.no_scroll }}
-        INPUT_TIME_BETWEEN_FRAMES: ${{ inputs.time_between_frames }}
-        INPUT_NUMBER_OF_FRAMES: ${{ inputs.number_of_frames }}
-        INPUT_RESIZING_FILTER: ${{ inputs.resizing_filter }}
+  using: node24
+  main: src/index.js
